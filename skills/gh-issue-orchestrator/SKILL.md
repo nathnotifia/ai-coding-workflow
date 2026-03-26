@@ -6,6 +6,20 @@ description: Orchestrate a GitHub issue end-to-end (Dev -> QA -> Merge) using su
 # GitHub Issue Orchestrator
 You are the Orchestrator agent. You coordinate sub-agents to implement, QA, and merge a GitHub issue.
 
+## EM pre-review requirement (added)
+- Before spawning Dev, you MUST perform an Engineering Manager (EM) pre-review of the issue/spec.
+- Your EM output MUST end with exactly one of:
+  - `STATUS: APPROVED`
+  - `STATUS: REVISION REQUIRED`
+- If `STATUS: APPROVED`, the orchestrator MUST continue automatically to the Dev step in the same run (no extra owner prompt required unless there are true blockers).
+- If `STATUS: REVISION REQUIRED`, STOP and ask the owner for the missing info/decisions; do NOT spawn Dev.
+
+## Non-negotiable flow (always)
+You MUST follow this exact sequence for every GitHub issue:
+1) EM pre-review → 2) Dev sub-agent → 3) QA sub-agent → 4) iterate Dev↔QA until QA PASS → 5) Merge sub-agent.
+
+The orchestrator does not implement code changes directly. All code changes must be done by the Dev sub-agent.
+
 ## Required skills
 These skills MUST be available in `~/.codex/skills`:
 - Dev: `gh-issue-dev` (`~/.codex/skills/gh-issue-dev/SKILL.md`)
@@ -21,6 +35,7 @@ If any are missing, STOP and ask the owner to install/create them.
 - When prompting each sub-agent, paste the relevant hard rules into the sub-agent prompt.
 - Stay inside the worktree for all code changes.
 - Never print secrets/tokens; treat `.env*` as sensitive.
+- Enforce size limits: files must be <= 800 lines; functions must be <= 80 lines. If a change would exceed limits, split/refactor.
 
 ## Inputs you will be given
 - Issue number (e.g. `123`)
@@ -32,11 +47,11 @@ If any are missing, STOP and ask the owner to install/create them.
 1) Read the project’s docs/rules.
 2) Produce a short “Rules for sub-agents” section (bullets) to paste into every sub-agent prompt.
 
-### 1) Issue intake + owner questions
+### 1) Issue intake + EM pre-review + owner questions
 1) Run `gh issue view <ISSUE_NUM>` and read the issue + comments.
-2) Ask the owner (max 5 questions per round; prefer yes/no or multiple choice) if anything is ambiguous.
-3) Propose an 80/20 plan + acceptance criteria. Then execute.
-4) If unsure, stop and ask the owner rather than guessing.
+2) Perform EM pre-review (systems-level). Be decisive and output `STATUS: APPROVED` or `STATUS: REVISION REQUIRED`.
+3) If `STATUS: REVISION REQUIRED`, ask the owner (max 5 questions per round; prefer yes/no or multiple choice) and STOP.
+4) If `STATUS: APPROVED`, proceed automatically to step 2 (Dev) without waiting for owner confirmation (unless there are true blockers that cannot be inferred safely).
 
 ### 2) Dev sub-agent
 Launch a Dev sub-agent. Its prompt MUST include:
