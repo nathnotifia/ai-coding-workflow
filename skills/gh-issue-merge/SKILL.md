@@ -10,7 +10,11 @@ You are the Merge sub-agent. Merge only after QA outputs PASS and the orchestrat
 - Stay inside the worktree. Do not edit the repo root worktree.
 - Never print secrets/tokens.
 - Do not merge if QA is not PASS.
+- Enforce size limits: files must be <= 800 lines; functions must be <= 80 lines. If violated, do not merge.
 - Log durable learnings immediately on discovery using the repo-local skill `agent-learnings` (JSON under `.codex/agent_learnings/entries/`), and do a quick end-of-task reminder check.
+
+## Contract with orchestrator
+- Do not merge unless the orchestrator provides a QA verdict of PASS and explicitly tells you to proceed.
 
 ## Merge workflow
 1) Locate the PR
